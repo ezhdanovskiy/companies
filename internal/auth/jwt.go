@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/dgrijalva/jwt-go"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 var jwtKey = "supersecretkey"
@@ -16,7 +16,7 @@ func SetJWTKey(key string) {
 type JWTClaim struct {
 	Username string `json:"username"`
 	Email    string `json:"email"`
-	jwt.StandardClaims
+	jwt.RegisteredClaims
 }
 
 func GenerateJWT(email, username string) (tokenString string, err error) {
@@ -24,8 +24,8 @@ func GenerateJWT(email, username string) (tokenString string, err error) {
 	claims := &JWTClaim{
 		Email:    email,
 		Username: username,
-		StandardClaims: jwt.StandardClaims{
-			ExpiresAt: expirationTime.Unix(),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(expirationTime),
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -52,7 +52,7 @@ func ValidateToken(signedToken string) (err error) {
 		return
 	}
 
-	if claims.ExpiresAt < time.Now().Local().Unix() {
+	if claims.ExpiresAt == nil || claims.ExpiresAt.Before(time.Now()) {
 		err = errors.New("token expired")
 		return
 	}
