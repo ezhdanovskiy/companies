@@ -30,7 +30,7 @@ func setupTestServer(t *testing.T) (*internalhttp.Server, *mocks.MockService, *g
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	
+
 	// Register routes without auth middleware for testing
 	router.GET("/api/v1/companies/:uuid", server.GetCompany)
 	router.POST("/api/v1/secured/companies", server.CreateCompany)
@@ -432,4 +432,3 @@ func intPtr(i int) *int {
 func boolPtr(b bool) *bool {
 	return &b
 }
-
