@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dgrijalva/jwt-go"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -40,7 +40,8 @@ func TestGenerateJWT(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, email, claims.Email)
 	assert.Equal(t, username, claims.Username)
-	assert.Greater(t, claims.ExpiresAt, time.Now().Unix())
+	require.NotNil(t, claims.ExpiresAt)
+	assert.True(t, claims.ExpiresAt.After(time.Now()))
 }
 
 func TestValidateToken_Valid(t *testing.T) {
@@ -65,8 +66,8 @@ func TestValidateToken_WrongSignature(t *testing.T) {
 	claims := &JWTClaim{
 		Email:    "test@example.com",
 		Username: "testuser",
-		StandardClaims: jwt.StandardClaims{
-			ExpiresAt: expirationTime.Unix(),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(expirationTime),
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -83,8 +84,8 @@ func TestValidateToken_Expired(t *testing.T) {
 	claims := &JWTClaim{
 		Email:    "test@example.com",
 		Username: "testuser",
-		StandardClaims: jwt.StandardClaims{
-			ExpiresAt: expirationTime.Unix(),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(expirationTime),
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -103,8 +104,8 @@ func TestValidateToken_EmptyFields(t *testing.T) {
 	claims := &JWTClaim{
 		Email:    "",
 		Username: "",
-		StandardClaims: jwt.StandardClaims{
-			ExpiresAt: expirationTime.Unix(),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(expirationTime),
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -115,4 +116,36 @@ func TestValidateToken_EmptyFields(t *testing.T) {
 	// so this should pass validation
 	err = ValidateToken(tokenString)
 	assert.NoError(t, err)
+}
+
+func TestValidateToken_NoExpiration(t *testing.T) {
+	// A token without "exp" must be rejected (behaviour preserved from jwt-go v3)
+	claims := &JWTClaim{
+		Email:    "test@example.com",
+		Username: "testuser",
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	tokenString, err := token.SignedString([]byte(jwtKey))
+	require.NoError(t, err)
+
+	err = ValidateToken(tokenString)
+	assert.Error(t, err)
+}
+
+func TestValidateToken_IssuedInFuture(t *testing.T) {
+	// A token with a future "iat" must be rejected (behaviour preserved from jwt-go v3)
+	claims := &JWTClaim{
+		Email:    "test@example.com",
+		Username: "testuser",
+		RegisteredClaims: jwt.RegisteredClaims{
+			IssuedAt:  jwt.NewNumericDate(time.Now().Add(30 * time.Minute)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(1 * time.Hour)),
+		},
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	tokenString, err := token.SignedString([]byte(jwtKey))
+	require.NoError(t, err)
+
+	err = ValidateToken(tokenString)
+	assert.Error(t, err)
 }

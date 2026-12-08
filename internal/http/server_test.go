@@ -34,7 +34,7 @@ func TestServer_Run(t *testing.T) {
 
 	mockService := mocks.NewMockService(ctrl)
 	logger := zap.NewNop().Sugar()
-	
+
 	// Use a random port to avoid conflicts
 	server := internalhttp.NewServer(logger, 0, mockService)
 
@@ -80,7 +80,7 @@ func TestServer_Run_InvalidPort(t *testing.T) {
 
 	mockService := mocks.NewMockService(ctrl)
 	logger := zap.NewNop().Sugar()
-	
+
 	// Use an invalid port
 	server := internalhttp.NewServer(logger, -1, mockService)
 
@@ -95,7 +95,7 @@ func TestServer_Shutdown(t *testing.T) {
 
 	mockService := mocks.NewMockService(ctrl)
 	logger := zap.NewNop().Sugar()
-	
+
 	server := internalhttp.NewServer(logger, 0, mockService)
 
 	// Start server
@@ -140,7 +140,7 @@ func TestServer_Routes(t *testing.T) {
 
 	mockService := mocks.NewMockService(ctrl)
 	logger := zap.NewNop().Sugar()
-	
+
 	server := internalhttp.NewServer(logger, 8080, mockService)
 
 	// Create a test router and register routes
@@ -152,8 +152,8 @@ func TestServer_Routes(t *testing.T) {
 	// Verify routes are registered
 	routes := router.Routes()
 	expectedPaths := map[string]bool{
-		"/api/v1/companies/:uuid": false,
-		"/api/v1/secured/companies": false,
+		"/api/v1/companies/:uuid":         false,
+		"/api/v1/secured/companies":       false,
 		"/api/v1/secured/companies/:uuid": false,
 	}
 
@@ -173,10 +173,10 @@ func TestServer_Shutdown_Timeout(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockService := mocks.NewMockService(ctrl)
-	
+
 	// Create a buffer to capture logs
 	var logBuffer bytes.Buffer
-	
+
 	// Create a custom logger that writes to our buffer
 	encoderConfig := zap.NewDevelopmentEncoderConfig()
 	core := zapcore.NewCore(
@@ -185,7 +185,7 @@ func TestServer_Shutdown_Timeout(t *testing.T) {
 		zapcore.DebugLevel,
 	)
 	logger := zap.New(core).Sugar()
-	
+
 	server := internalhttp.NewServer(logger, 0, mockService)
 
 	// Start server
@@ -216,7 +216,7 @@ func TestServer_Shutdown_Timeout(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("Server did not shut down in time")
 	}
-	
+
 	// Check if error was logged
 	logOutput := logBuffer.String()
 	t.Logf("Log output: %s", logOutput)

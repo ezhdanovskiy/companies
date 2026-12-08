@@ -17,7 +17,7 @@ Companies is a microservice for managing company information, built with Go usin
 ## Quick Start
 
 ### Prerequisites
-- Go 1.19+
+- Go 1.26+
 - Docker and Docker Compose
 - Make
 - curl (for API testing)
