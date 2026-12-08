@@ -40,6 +40,8 @@ func ValidateToken(signedToken string) (err error) {
 		func(token *jwt.Token) (interface{}, error) {
 			return []byte(jwtKey), nil
 		},
+		// jwt-go v3 StandardClaims.Valid() rejected tokens with a future "iat"; v5 needs this option for that.
+		jwt.WithIssuedAt(),
 	)
 
 	if err != nil {

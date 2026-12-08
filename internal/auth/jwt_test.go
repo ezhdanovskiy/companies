@@ -131,3 +131,21 @@ func TestValidateToken_NoExpiration(t *testing.T) {
 	err = ValidateToken(tokenString)
 	assert.Error(t, err)
 }
+
+func TestValidateToken_IssuedInFuture(t *testing.T) {
+	// A token with a future "iat" must be rejected (behaviour preserved from jwt-go v3)
+	claims := &JWTClaim{
+		Email:    "test@example.com",
+		Username: "testuser",
+		RegisteredClaims: jwt.RegisteredClaims{
+			IssuedAt:  jwt.NewNumericDate(time.Now().Add(30 * time.Minute)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(1 * time.Hour)),
+		},
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	tokenString, err := token.SignedString([]byte(jwtKey))
+	require.NoError(t, err)
+
+	err = ValidateToken(tokenString)
+	assert.Error(t, err)
+}
