@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ezhdanovskiy/companies/internal/auth"
 	httpserver "github.com/ezhdanovskiy/companies/internal/http"
 	"github.com/ezhdanovskiy/companies/internal/http/requests"
 	"github.com/ezhdanovskiy/companies/internal/kafka"
@@ -135,9 +136,9 @@ func (ts *TestServer) doRequest(method, target string, body interface{}) (code i
 	}
 
 	req := httptest.NewRequest(method, target, b)
-	req.Header.Add("authorization", "Bearer eyJhbGciOiJIUzI1NiJ9."+
-		"eyJ1c2VybmFtZSI6InVrZXNoLm11cnVnYW4iLCJlbWFpbCI6InVrZXNoQGdvLmNvbSIsImV4cCI6MTcxMzM4NzYwMH0."+
-		"Dbcz0odhXAbdjM5HprynZ4eSv-OCBZqhymCZOC-MKiM")
+	token, err := auth.GenerateJWT("test@example.com", "testuser")
+	require.NoError(ts.t, err)
+	req.Header.Add("authorization", "Bearer "+token)
 
 	recorder := httptest.NewRecorder()
 	ts.router.ServeHTTP(recorder, req)
